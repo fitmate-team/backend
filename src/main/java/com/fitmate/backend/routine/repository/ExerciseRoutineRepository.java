@@ -41,4 +41,6 @@ public interface ExerciseRoutineRepository extends JpaRepository<ExerciseRoutine
     int deleteAllByDailyRoutineId(
             @Param("dailyRoutineId") Long dailyRoutineId
     );
+
+    void deleteAllByDailyRoutine_WeeklyRoutine_Member_Id(Long memberId);
 }

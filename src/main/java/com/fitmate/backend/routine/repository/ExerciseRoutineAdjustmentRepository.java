@@ -25,4 +25,6 @@ public interface ExerciseRoutineAdjustmentRepository
     // 회원이 보유중인 모든 대기 조정값을 조회함
     List<ExerciseRoutineAdjustment> findAllByMember_Id(Long memberId);
 
+    void deleteAllByMember_Id(Long memberId);
+
 }

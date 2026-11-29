@@ -66,4 +66,6 @@ public interface DailyRoutineRepository extends JpaRepository<DailyRoutine, Long
             @Param("memberId") Long memberId,
             @Param("today") LocalDate today
     );
+
+    void deleteAllByWeeklyRoutine_Member_Id(Long memberId);
 }
