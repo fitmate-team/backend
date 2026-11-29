@@ -68,4 +68,8 @@ public interface WorkoutExerciseRecordRepository extends JpaRepository<WorkoutEx
                                                                                     @Param("exerciseCode") String exerciseCode,
                                                                                     Pageable pageable);
 
+    void deleteAllByWorkoutRecord_DailyRoutine_WeeklyRoutine_Member_Id(
+            Long memberId
+    );
+
 }
