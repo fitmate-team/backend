@@ -19,6 +19,12 @@ import com.fitmate.backend.member.dto.response.LoginIdCheckResponseDto;
 import com.fitmate.backend.member.dto.response.MemberResponseDto;
 import com.fitmate.backend.member.dto.response.SignUpResponseDto;
 import com.fitmate.backend.member.repository.*;
+import com.fitmate.backend.routine.repository.DailyRoutineRepository;
+import com.fitmate.backend.routine.repository.ExerciseRoutineAdjustmentRepository;
+import com.fitmate.backend.routine.repository.ExerciseRoutineRepository;
+import com.fitmate.backend.routine.repository.WeeklyRoutineRepository;
+import com.fitmate.backend.workout.repository.WorkoutExerciseRecordRepository;
+import com.fitmate.backend.workout.repository.WorkoutRecordRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -44,6 +50,13 @@ public class MemberService {
     private final WorkoutEnvironmentRepository workoutEnvironmentRepository;
     private final ExerciseRepository exerciseRepository;
     private final ExerciseBaselineRepository exerciseBaselineRepository;
+    private final WorkoutExerciseRecordRepository workoutExerciseRecordRepository;
+    private final WorkoutRecordRepository workoutRecordRepository;
+    private final ExerciseRoutineRepository exerciseRoutineRepository;
+    private final DailyRoutineRepository dailyRoutineRepository;
+    private final WeeklyRoutineRepository weeklyRoutineRepository;
+    private final ExerciseRoutineAdjustmentRepository exerciseRoutineAdjustmentRepository;
+
 
     @Transactional
     public SignUpResponseDto signUp(SignUpRequestDto requestDto) {
@@ -170,7 +183,8 @@ public class MemberService {
 
         BodyComposition bodyComposition =
                 bodyCompositionRepository.findTopByMemberIdOrderByCreatedAtDesc(
-                memberId).orElseThrow(() -> new CustomException(ErrorCode.MEMBER_NOT_FOUND));
+                                memberId)
+                        .orElseThrow(() -> new CustomException(ErrorCode.MEMBER_NOT_FOUND));
 
         return MemberResponseDto.from(member, memberProfile, bodyComposition);
     }
@@ -206,26 +220,56 @@ public class MemberService {
 
         BodyComposition bodyComposition =
                 bodyCompositionRepository.findTopByMemberIdOrderByCreatedAtDesc(
-                memberId).orElseThrow(() -> new CustomException(ErrorCode.MEMBER_NOT_FOUND));
+                                memberId)
+                        .orElseThrow(() -> new CustomException(ErrorCode.MEMBER_NOT_FOUND));
 
         return MemberResponseDto.from(member, memberProfile, bodyComposition);
 
     }
+
 
     @Transactional
     public void deleteMember(Long memberId) {
         Member member = memberRepository.findById(memberId)
                 .orElseThrow(() -> new CustomException(ErrorCode.MEMBER_NOT_FOUND));
 
+        // 리프레시 토큰 삭제
         refreshTokenRepository.deleteByMemberId(memberId);
+
+        // 운동별 수행 기록 삭제
+        workoutExerciseRecordRepository
+                .deleteAllByWorkoutRecord_DailyRoutine_WeeklyRoutine_Member_Id(memberId);
+        workoutExerciseRecordRepository.flush();
+
+        // 운동 수행 기록 및 루틴에 포함된 운동 삭제
+        workoutRecordRepository
+                .deleteAllByDailyRoutine_WeeklyRoutine_Member_Id(memberId);
+        exerciseRoutineRepository
+                .deleteAllByDailyRoutine_WeeklyRoutine_Member_Id(memberId);
+        exerciseRoutineRepository.flush();
+
+        // 일일 루틴 삭제
+        dailyRoutineRepository.deleteAllByWeeklyRoutine_Member_Id(memberId);
+        dailyRoutineRepository.flush();
+
+        // 주간 루틴 삭제
+        weeklyRoutineRepository.deleteAllByMember_Id(memberId);
+        weeklyRoutineRepository.flush();
+
+        // 운동 조정값 삭제
+        exerciseRoutineAdjustmentRepository.deleteAllByMember_Id(memberId);
+
+        // 회원 관련 데이터 삭제
         bodyCompositionRepository.deleteAllByMemberId(memberId);
         workoutEnvironmentRepository.deleteAllByMemberId(memberId);
         exerciseBaselineRepository.deleteAllByMemberId(memberId);
         memberProfileRepository.deleteByMemberId(memberId);
+        memberRepository.flush();
 
-
+        // 회원 삭제
         memberRepository.delete(member);
     }
+
 
     private void validateWorkoutEnvironment(SignUpRequestDto requestDto) {
         boolean hasGymName = StringUtils.hasText(requestDto.getGymName());
