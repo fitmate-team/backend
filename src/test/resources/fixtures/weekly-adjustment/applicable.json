@@ -26,7 +26,7 @@
           "exerciseCode": "TREADMILL_WALK",
           "nameKo": "트레드밀 걷기",
           "sets": 1,
-          "durationSeconds": 930,
+          "durationSeconds": 450,
           "restSeconds": 0
         }
       ]
@@ -50,7 +50,7 @@
           "exerciseCode": "TREADMILL_WALK",
           "nameKo": "트레드밀 걷기",
           "sets": 1,
-          "durationSeconds": 1290,
+          "durationSeconds": 870,
           "restSeconds": 0
         }
       ]

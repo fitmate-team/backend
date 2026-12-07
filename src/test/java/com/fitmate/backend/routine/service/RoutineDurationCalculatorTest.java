@@ -53,9 +53,42 @@ class RoutineDurationCalculatorTest {
                 new ExerciseRoutineOutputDto("PLANK", "플랭크", 3, null, 90, null, 30)
         );
 
-        // 210 + 90 = 300초 = 5분
-        assertThat(calculator.totalSeconds(exercises)).isEqualTo(300L);
-        assertThat(calculator.estimateMinutes(exercises)).isEqualTo(5);
+        // 처방 210 + 90 = 300초, 준비 2×60 = 120초, 워밍업 300초 → 720초 = 12분
+        assertThat(calculator.totalSeconds(exercises)).isEqualTo(720L);
+        assertThat(calculator.estimateMinutes(exercises)).isEqualTo(12);
+    }
+
+    @Test
+    @DisplayName("준비 시간 60초는 운동마다, 워밍업 5분은 하루에 한 번 더한다")
+    void addsPreparationPerExerciseAndWarmUpOncePerDay() {
+        ExerciseRoutineOutputDto squat =
+                new ExerciseRoutineOutputDto("SQUAT", "스쿼트", 3, 10, null, 40, 60);
+        ExerciseRoutineOutputDto lunge =
+                new ExerciseRoutineOutputDto("LUNGE", "런지", 3, 10, null, 20, 60);
+
+        // 운동 1개: 처방 210 + 준비 60 + 워밍업 300 = 570초
+        // 운동 2개: 처방 420 + 준비 120 + 워밍업 300 = 840초
+        assertThat(calculator.totalSeconds(List.of(squat))).isEqualTo(570L);
+        assertThat(calculator.totalSeconds(List.of(squat, lunge))).isEqualTo(840L);
+        // 운동을 하나 늘리면 처방 210초 + 준비 60초만 늘고 워밍업은 다시 더하지 않음
+        assertThat(calculator.totalSeconds(List.of(squat, lunge))
+                           - calculator.totalSeconds(List.of(squat))).isEqualTo(270L);
+    }
+
+    @Test
+    @DisplayName("유산소만 하는 날에도 준비 시간과 워밍업 6분이 더해진다")
+    void addsPreparationAndWarmUpToCardioOnlyDay() {
+        ExerciseRoutineOutputDto treadmill =
+                new ExerciseRoutineOutputDto("TREADMILL_WALK", "트레드밀 걷기", 1, null, 1200, null, 0);
+
+        // 1200 + 60 + 300 = 1560초 = 26분 (트레드밀 20분 + 6분)
+        assertThat(calculator.estimateMinutes(List.of(treadmill))).isEqualTo(26);
+    }
+
+    @Test
+    @DisplayName("운동이 없으면 준비 시간과 워밍업을 더하지 않는다")
+    void addsNothingWhenNoExercise() {
+        assertThat(calculator.totalSeconds(List.of())).isZero();
     }
 
     @ParameterizedTest(name = "{0}초 → {1}분")
@@ -88,7 +121,7 @@ class RoutineDurationCalculatorTest {
     @Test
     @DisplayName("주간 LLM 응답의 estimatedMinutes를 처방 기반 계산값으로 덮어쓴다")
     void overwritesWeeklyEstimatedMinutes() {
-        // LLM은 3분이라고 했지만 처방 합계는 210 + 300 = 510초 → 9분
+        // LLM은 3분이라고 했지만 처방 210 + 300 + 준비 2×60 + 워밍업 300 = 930초 → 올림해서 16분
         // 처방이 비어 있는 날은 null이 되어 이후 validator가 거부한다
         WeeklyRoutineOutputDto output = objectMapper.readValue("""
                 {
@@ -114,14 +147,14 @@ class RoutineDurationCalculatorTest {
 
         calculator.overwriteEstimatedMinutes(output);
 
-        assertThat(output.getWeeklyPlan().get(0).getEstimatedMinutes()).isEqualTo(9);
+        assertThat(output.getWeeklyPlan().get(0).getEstimatedMinutes()).isEqualTo(16);
         assertThat(output.getWeeklyPlan().get(1).getEstimatedMinutes()).isNull();
     }
 
     @Test
     @DisplayName("당일 교체 LLM 응답의 estimatedMinutes를 교체 운동 처방 기반 계산값으로 덮어쓴다")
     void overwritesDailyEstimatedMinutes() {
-        // LLM은 1분이라고 했지만 교체 운동 처방 합계는 210 + 90 = 300초 → 5분
+        // LLM은 1분이라고 했지만 교체 운동 처방 210 + 90 + 준비 2×60 + 워밍업 300 = 720초 → 12분
         DailyRoutineOutputDto output = objectMapper.readValue("""
                 {
                   "mainTarget": "LEGS_GLUTES",
@@ -141,7 +174,7 @@ class RoutineDurationCalculatorTest {
 
         calculator.overwriteEstimatedMinutes(output);
 
-        assertThat(output.getEstimatedMinutes()).isEqualTo(5);
+        assertThat(output.getEstimatedMinutes()).isEqualTo(12);
     }
 
     @Test
@@ -170,7 +203,7 @@ class RoutineDurationCalculatorTest {
                                                "TREADMILL_WALK", null, null, 1, 600, 0)
         );
 
-        // 210 + 600 = 810초 → 올림해서 14분
-        assertThat(calculator.estimateCustomMinutes(exercises)).isEqualTo(14);
+        // 처방 210 + 600 + 준비 2×60 + 워밍업 300 = 1230초 → 올림해서 21분
+        assertThat(calculator.estimateCustomMinutes(exercises)).isEqualTo(21);
     }
 }

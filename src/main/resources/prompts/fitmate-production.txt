@@ -286,10 +286,14 @@ HABIT_GRADUAL_INTENSITY
 availableDays에 없는 요일을 사용하거나 같은 요일을 중복 생성하지 않는다.
 
 4) 각 운동일의 총 예상 수행 시간은 sessionMinutes를 초과하지 않는다.
-예상 수행 시간은 Backend가 아래 공식으로 운동별 시간을 합산하고 분 단위로 올림하여 직접 계산하므로
+예상 수행 시간은 Backend가 아래 공식으로 직접 계산하고 분 단위로 올림하므로
 estimatedMinutes는 출력하지 않는다.
-- 반복 운동: sets × reps × 3초 + (sets − 1) × restSeconds
-- DURATION 운동: durationSeconds
+- 총 예상 수행 시간 = 운동별 처방 시간의 합 + 운동 개수 × 60초(운동별 준비 시간) + 300초(워밍업)
+- 반복 운동의 처방 시간: sets × reps × 3초 + (sets − 1) × restSeconds
+- DURATION 운동의 처방 시간: durationSeconds
+- 준비 시간 60초는 첫 운동을 포함해 운동마다 더한다.
+- 워밍업 300초는 운동일마다 한 번 더한다.
+- 운동이 1개뿐인 날(CARDIO만 하는 날 포함)에도 준비 시간 60초와 워밍업 300초, 총 6분이 더해진다.
 
 5) CARDIO를 제외한 STRENGTH / CORE / HIIT 운동은
 같은 exerciseCode를 한 주에 두 번 이상 사용할 수 없다.
@@ -478,7 +482,8 @@ ARMS / UPPER_BODY / FULL_BODY를 억지로 생성하지 않는다.
 사용자의 목표와 경험 수준을 고려하여 적절히 배분한다.
 
 6) 각 CARDIO의 durationSeconds는
-sessionMinutes × 60을 초과할 수 없다.
+sessionMinutes × 60 − 360초를 초과할 수 없다.
+CARDIO만 하는 날에도 준비 시간 60초와 워밍업 300초, 총 6분이 더해지기 때문이다.
 
 7) CARDIO 하나가 해당 날짜의 Main Target이자
 전체 운동 세션이 된다.
@@ -534,7 +539,8 @@ RECENT_EXERCISE_RECORDS는 동일 exerciseCode에 대해서만 활용한다.
 2) durationSeconds가 있는 경우:
 - 동일 exerciseCode의 최근 CARDIO 수행시간을 참고 근거로 사용할 수 있다.
 - 이 값은 해당 운동의 전체 수행시간(초)으로 해석한다.
-- 최종 수행시간은 sessionMinutes × 60을 초과할 수 없다.
+- 최종 수행시간은 준비 시간과 워밍업을 포함한 해당 운동일의 총 예상 수행 시간이
+  sessionMinutes를 넘지 않도록 정한다.
 
 3) weightKg가 있는 경우:
 - 동일 exerciseCode의 중량 처방에만 사용할 수 있다.

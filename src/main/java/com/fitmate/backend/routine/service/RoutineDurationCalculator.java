@@ -11,13 +11,22 @@ import java.util.List;
 import java.util.Objects;
 
 // 운동 처방으로부터 예상 수행 시간을 계산 (LLM·클라이언트가 보낸 예상 시간을 신뢰하지 않음)
+// 하루 예상 시간 = Σ(운동별 처방 시간 + 준비 시간) + 워밍업 시간
 @Component
 public class RoutineDurationCalculator {
 
     // 반복 운동 1회당 예상 소요 시간
     private static final int SECONDS_PER_REP = 3;
 
-    // 반복 운동과 시간 기반 운동의 예상 수행 시간(초)
+    // 운동마다 더하는 준비 시간(기구 이동·세팅·자세 준비, 첫 운동 포함)
+    // 근거: 변경 전 요약 프롬프트의 운동 간 전환 시간 기준(30~90초)의 중간값
+    private static final int PREPARATION_SECONDS_PER_EXERCISE = 60;
+
+    // 운동이 있는 날 하루에 한 번 더하는 워밍업 시간
+    // 근거: 실제 운동 흐름을 반영하기 위해 추가. 변경 전 프롬프트는 워밍업을 제외했지만 의도적으로 바꿈
+    private static final int WARM_UP_SECONDS = 5 * 60;
+
+    // 운동 1개의 처방 시간(초). 준비 시간·워밍업은 포함하지 않음
     public long estimateSeconds(Integer sets,
                                 Integer reps,
                                 Integer durationSeconds,
@@ -41,11 +50,22 @@ public class RoutineDurationCalculator {
                                exercise.getRestSeconds());
     }
 
-    // 하루 운동 목록의 예상 수행 시간 합계(초)
+    // 하루 운동 목록의 예상 수행 시간 합계(초). 준비 시간·워밍업 포함
     public long totalSeconds(List<ExerciseRoutineOutputDto> exercises) {
-        return exercises.stream()
+        long prescriptionSeconds = exercises.stream()
                 .mapToLong(this::estimateSeconds)
                 .sum();
+        return withPreparation(prescriptionSeconds, exercises.size());
+    }
+
+    // 처방 시간 합계에 운동마다 준비 시간과 하루 워밍업을 더함. 운동이 없으면 0초
+    private long withPreparation(long prescriptionSeconds, int exerciseCount) {
+        if (exerciseCount == 0) {
+            return 0L;
+        }
+        return prescriptionSeconds
+                + (long) exerciseCount * PREPARATION_SECONDS_PER_EXERCISE
+                + WARM_UP_SECONDS;
     }
 
     // 초를 분으로 변환 (올림, 최소 1분)
@@ -103,7 +123,7 @@ public class RoutineDurationCalculator {
                                                        exercise.getDurationSeconds(),
                                                        exercise.getRestSeconds()))
                 .sum();
-        return toMinutes(seconds);
+        return toMinutes(withPreparation(seconds, exercises.size()));
     }
 
     // 저장 요청 처방 목록의 예상 수행 시간(분). 처방이 비어 있어 계산할 수 없으면 null
@@ -118,7 +138,7 @@ public class RoutineDurationCalculator {
                                                            prescription.getDurationSeconds(),
                                                            prescription.getRestSeconds()))
                 .sum();
-        return toMinutes(seconds);
+        return toMinutes(withPreparation(seconds, prescriptions.size()));
     }
 
     private boolean isComputable(RoutinePrescription prescription) {

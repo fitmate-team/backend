@@ -64,7 +64,8 @@ class WeeklyRoutineServiceTest {
     @Test
     @DisplayName("클라이언트가 작은 예상 시간을 보내도 처방으로 계산한 시간이 운동 가능 시간을 넘으면 저장하지 않는다")
     void rejectsWhenCalculatedTimeExceedsEvenIfClientSendsSmallValue() {
-        // 요청 estimatedMinutes = 10분, 처방 계산값 = 10×20×3 + 9×150 = 1950초 → 33분 > 30분
+        // 요청 estimatedMinutes = 10분
+        // 계산값 = 10×20×3 + 9×150 + 준비 1×60 + 워밍업 300 = 2310초 → 39분 > 30분
         WeeklyRoutineSaveRequestDto request =
                 RoutineSaveFixtures.read("weekly-exceeds.json", WeeklyRoutineSaveRequestDto.class);
 
@@ -80,7 +81,8 @@ class WeeklyRoutineServiceTest {
     @Test
     @DisplayName("저장되는 일일 루틴의 예상 시간은 요청 값이 아니라 처방으로 계산한 값이다")
     void savesCalculatedEstimatedMinutesInsteadOfRequestValue() {
-        // 요청 estimatedMinutes = 25분, 처방 계산값 = 210 + 900 = 1110초 → 19분
+        // 요청 estimatedMinutes = 25분
+        // 계산값 = 스쿼트 210 + 트레드밀 900 + 준비 2×60 + 워밍업 300 = 1530초 → 올림해서 26분
         WeeklyRoutineSaveRequestDto request =
                 RoutineSaveFixtures.read("weekly-within-limit.json", WeeklyRoutineSaveRequestDto.class);
         given(exerciseRepository.findByExerciseCode("SQUAT"))
@@ -92,6 +94,6 @@ class WeeklyRoutineServiceTest {
 
         ArgumentCaptor<DailyRoutine> savedDailyRoutine = ArgumentCaptor.forClass(DailyRoutine.class);
         verify(dailyRoutineRepository).save(savedDailyRoutine.capture());
-        assertThat(savedDailyRoutine.getValue().getEstimatedDurationMinutes()).isEqualTo(19);
+        assertThat(savedDailyRoutine.getValue().getEstimatedDurationMinutes()).isEqualTo(26);
     }
 }

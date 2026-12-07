@@ -55,7 +55,8 @@ class DailyRoutineServiceTest {
     @Test
     @DisplayName("당일 루틴 저장 시 클라이언트가 작은 예상 시간을 보내도 처방 계산값이 초과하면 저장하지 않는다")
     void rejectsWhenCalculatedTimeExceedsEvenIfClientSendsSmallValue() {
-        // 요청 estimatedMinutes = 5분, 처방 계산값 = 8×15×3 + 7×150 = 1410초 → 24분 > 20분
+        // 요청 estimatedMinutes = 5분
+        // 계산값 = 8×15×3 + 7×150 + 준비 1×60 + 워밍업 300 = 1770초 → 올림해서 30분 > 20분
         DailyRoutineSaveRequestDto request =
                 RoutineSaveFixtures.read("daily-exceeds.json", DailyRoutineSaveRequestDto.class);
         DailyRoutine todayRoutine = mock(DailyRoutine.class);

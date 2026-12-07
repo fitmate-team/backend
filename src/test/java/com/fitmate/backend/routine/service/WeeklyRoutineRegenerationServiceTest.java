@@ -57,7 +57,7 @@ class WeeklyRoutineRegenerationServiceTest {
     @Test
     @DisplayName("AI 자동 재생성 저장 시 클라이언트가 작은 예상 시간을 보내도 처방 계산값이 초과하면 저장하지 않는다")
     void rejectsAutoRegenerationWhenCalculatedTimeExceeds() {
-        // 요청 estimatedMinutes = 10분, 처방 계산값 = 33분 > 30분 (일요일은 항상 변경 가능한 요일)
+        // 요청 estimatedMinutes = 10분, 계산값 = 2310초 → 39분 > 30분 (일요일은 항상 변경 가능한 요일)
         WeeklyRoutineSaveRequestDto request =
                 RoutineSaveFixtures.read("weekly-exceeds.json", WeeklyRoutineSaveRequestDto.class);
         given(weeklyRoutineRepository.findByMember_IdAndWeekStartDate(eq(MEMBER_ID), any()))

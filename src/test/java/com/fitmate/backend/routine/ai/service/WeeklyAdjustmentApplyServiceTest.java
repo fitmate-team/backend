@@ -32,6 +32,7 @@ class WeeklyAdjustmentApplyServiceTest {
     private static final Long MEMBER_ID = 1L;
 
     // 하루 운동 가능 시간 30분 = 1800초
+    // 하루 시간 = 처방 합 + 운동 개수 × 준비 60초 + 워밍업 300초 (트레드밀은 시간을 맞추는 채움 운동)
     private static final int SESSION_MINUTES = 30;
 
     private final ObjectMapper objectMapper = JsonMapper.builder().build();
@@ -47,7 +48,8 @@ class WeeklyAdjustmentApplyServiceTest {
     @Test
     @DisplayName("조정 후 예상 시간이 운동 가능 시간을 초과하면 원래 처방을 유지한다")
     void keepsOriginalPrescriptionWhenAdjustedTimeExceedsLimit() throws IOException {
-        // given: 월요일 28분(1680초) + 스쿼트 조정 증가분 210초 = 1890초 > 1800초
+        // given: 월요일 28분(스쿼트 210 + 트레드밀 1050 + 준비 2×60 + 워밍업 300 = 1680초)
+        //        + 스쿼트 조정 증가분 210초 = 1890초 > 1800초
         WeeklyRoutineOutputDto output = readFixture("single-day-exceeds.json");
         given(adjustmentRepository.findAllByMember_Id(MEMBER_ID))
                 .willReturn(List.of(squatAdjustment()));
@@ -64,7 +66,8 @@ class WeeklyAdjustmentApplyServiceTest {
     @Test
     @DisplayName("같은 운동이 여러 날에 있을 때 하루라도 시간을 초과하면 모든 날에 조정을 적용하지 않는다")
     void skipsAdjustmentOnAllDaysWhenAnyDayExceedsLimit() throws IOException {
-        // given: 월요일은 1200 + 210 = 1410초로 여유, 수요일은 1680 + 210 = 1890초로 초과
+        // given: 월요일 1200초(210 + 570 + 2×60 + 300) + 210 = 1410초로 여유
+        //        수요일 1680초(210 + 1050 + 2×60 + 300) + 210 = 1890초로 초과
         WeeklyRoutineOutputDto output = readFixture("multi-day-one-exceeds.json");
         given(adjustmentRepository.findAllByMember_Id(MEMBER_ID))
                 .willReturn(List.of(squatAdjustment()));
@@ -111,8 +114,10 @@ class WeeklyAdjustmentApplyServiceTest {
         assertThat(plank.getAppliedAdjustmentId()).isEqualTo(11L);
         assertThat(plank.getDurationSeconds()).isEqualTo(90);
 
-        // 월요일: 1200 + 210(스쿼트) + 30(플랭크) = 1440초 = 24분
-        // 수요일: 1500 + 210(스쿼트) = 1710초 → 올림해서 29분
+        // 월요일: 1200초(스쿼트 210 + 플랭크 60 + 트레드밀 450 + 준비 3×60 + 워밍업 300)
+        //        + 210(스쿼트) + 30(플랭크) = 1440초 = 24분
+        // 수요일: 1500초(스쿼트 210 + 트레드밀 870 + 준비 2×60 + 워밍업 300)
+        //        + 210(스쿼트) = 1710초 → 올림해서 29분
         assertThat(monday.getEstimatedMinutes()).isEqualTo(24);
         assertThat(wednesday.getEstimatedMinutes()).isEqualTo(29);
     }
