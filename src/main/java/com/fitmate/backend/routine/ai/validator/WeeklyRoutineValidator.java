@@ -10,6 +10,7 @@ import com.fitmate.backend.routine.ai.dto.common.ExerciseRoutineOutputDto;
 import com.fitmate.backend.routine.ai.dto.weekly.WeeklyRoutineOutputDto;
 import com.fitmate.backend.routine.domain.MainTarget;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -17,6 +18,7 @@ import java.util.stream.Stream;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class WeeklyRoutineValidator {
     private final ExercisePrescriptionValidator prescriptionValidator;
 
@@ -27,12 +29,16 @@ public class WeeklyRoutineValidator {
         if (routineOutputDto == null || routineOutputDto.getWeeklyPlan() == null ||
                 routineOutputDto.getWeeklyPlan().contains(null) ||
                 routineOutputDto.getWeeklyPlan().isEmpty()) {
+            log.warn("AI 응답 거부: 주간 계획이 비어 있음");
             throw new CustomException(ErrorCode.OPENAI_INVALID_RESPONSE);
         }
 
         // 생성된 운동일 수가 요청한 weeklyFrequency와 같은지
         if (routineOutputDto.getWeeklyPlan().size() !=
                 generationInputDto.getUserProfile().getWeeklyFrequency()) {
+            log.warn("AI 응답 거부: 운동일 수가 요청과 다름 (요청={}, 생성={})",
+                     generationInputDto.getUserProfile().getWeeklyFrequency(),
+                     routineOutputDto.getWeeklyPlan().size());
             throw new CustomException(ErrorCode.OPENAI_INVALID_RESPONSE);
         }
 
@@ -43,6 +49,7 @@ public class WeeklyRoutineValidator {
                                      .stream()
                                      .map(WeeklyRoutineDayOutputDto::getDay)
                                      .toList())) {
+            log.warn("AI 응답 거부: 운동 가능 요일이 아닌 요일이 포함됨");
             throw new CustomException(ErrorCode.OPENAI_INVALID_RESPONSE);
         }
 
@@ -52,6 +59,7 @@ public class WeeklyRoutineValidator {
                 .map(WeeklyRoutineDayOutputDto::getDay)
                 .distinct()
                 .count() != routineOutputDto.getWeeklyPlan().size()) {
+            log.warn("AI 응답 거부: 요일이 중복됨");
             throw new CustomException(ErrorCode.OPENAI_INVALID_RESPONSE);
         }
 
@@ -61,6 +69,8 @@ public class WeeklyRoutineValidator {
                 .anyMatch(e -> e.getEstimatedMinutes() == null || e.getEstimatedMinutes() <= 0 ||
                         e.getEstimatedMinutes() >
                                 generationInputDto.getUserProfile().getSessionMinutes())) {
+            log.warn("AI 응답 거부: 예상 운동 시간이 0 이하이거나 운동 가능 시간({}분)을 초과함",
+                     generationInputDto.getUserProfile().getSessionMinutes());
             throw new CustomException(ErrorCode.OPENAI_INVALID_RESPONSE);
         }
 
@@ -78,6 +88,7 @@ public class WeeklyRoutineValidator {
                                         exercise.getExerciseCode().isBlank() ||
                                         exercise.getNameKo() == null ||
                                         exercise.getNameKo().isBlank()))) {
+            log.warn("AI 응답 거부: 운동일 또는 운동의 필수 값이 비어 있거나 대표 부위가 CORE임");
             throw new CustomException(ErrorCode.OPENAI_INVALID_RESPONSE);
         }
 
@@ -94,6 +105,7 @@ public class WeeklyRoutineValidator {
                         .anyMatch(reason -> reason.getTitle() == null ||
                                 reason.getTitle().isBlank() || reason.getReason() == null ||
                                 reason.getReason().isBlank())) {
+            log.warn("AI 응답 거부: 추천 이유가 비어 있음");
             throw new CustomException(ErrorCode.OPENAI_INVALID_RESPONSE);
         }
 
@@ -106,6 +118,7 @@ public class WeeklyRoutineValidator {
                         .noneMatch(candidate -> candidate.getExerciseCode()
                                 .equals(ex.getExerciseCode()) &&
                                 candidate.getNameKo().equals(ex.getNameKo())))) {
+            log.warn("AI 응답 거부: 추천 후보에 없는 운동이 포함되거나 운동 코드와 이름이 맞지 않음");
             throw new CustomException(ErrorCode.OPENAI_INVALID_RESPONSE);
         }
 
@@ -127,6 +140,7 @@ public class WeeklyRoutineValidator {
                 .flatMap(e -> e.getExercises().stream())
                 .filter(k -> !cardioCodes.contains(k.getExerciseCode()))
                 .count()) {
+            log.warn("AI 응답 거부: 유산소를 제외한 같은 운동이 주간에 중복됨");
             throw new CustomException(ErrorCode.OPENAI_INVALID_RESPONSE);
         }
 
@@ -142,14 +156,16 @@ public class WeeklyRoutineValidator {
                     .stream()
                     .filter(v -> v.getExerciseCode().equals(exercise.getExerciseCode()))
                     .findFirst()
-                    .orElseThrow(() -> new CustomException(ErrorCode.OPENAI_INVALID_RESPONSE));
+                    .orElseThrow(() -> {
+                        log.warn("AI 응답 거부: 처방 검사 대상 운동을 후보에서 찾을 수 없음 ({})",
+                                 exercise.getExerciseCode());
+                        return new CustomException(ErrorCode.OPENAI_INVALID_RESPONSE);
+                    });
 
             prescriptionValidator.validateFormat(exercise, candidate);
             prescriptionValidator.validateWeeklyWeight(exercise,
                                                        candidate,
                                                        generationInputDto.getRecentExerciseRecords());
         }
-
-
     }
 }
