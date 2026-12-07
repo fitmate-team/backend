@@ -17,6 +17,7 @@ import com.fitmate.backend.routine.ai.dto.weekly.WeeklyRoutineInputDto;
 import com.fitmate.backend.routine.ai.dto.common.AiUserProfileDto;
 import com.fitmate.backend.routine.ai.dto.weekly.WeeklyAiRoutineRequestDto;
 import com.fitmate.backend.routine.ai.validator.WeeklyRoutineValidator;
+import com.fitmate.backend.routine.service.RoutineDurationCalculator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,6 +42,7 @@ public class WeeklyRoutineAiService {
     private final AiPromptBuilder aiPromptBuilder;
     private final OpenAiClient openAiClient;
     private final WeeklyRoutineValidator validator;
+    private final RoutineDurationCalculator routineDurationCalculator;
 
 
     public WeeklyRoutineOutputDto generateWeeklyRoutine(Long memberId,
@@ -48,6 +50,9 @@ public class WeeklyRoutineAiService {
         WeeklyRoutineInputDto input = buildGenerationInput(memberId, requestDto);
         String prompt = aiPromptBuilder.build(input);
         WeeklyRoutineOutputDto output = openAiClient.generate(prompt, WeeklyRoutineOutputDto.class);
+
+        // LLM이 준 예상 시간 대신 처방으로 계산한 값으로 덮어쓴 뒤 검증
+        routineDurationCalculator.overwriteEstimatedMinutes(output);
         validator.validate(input, output);
 
         // 검증이 끝난 AI 결과에 대기하고 있는 조정값 반영

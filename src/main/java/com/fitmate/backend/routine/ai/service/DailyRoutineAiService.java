@@ -25,6 +25,7 @@ import com.fitmate.backend.routine.domain.DailyRoutine;
 import com.fitmate.backend.routine.domain.ExerciseRoutine;
 import com.fitmate.backend.routine.repository.DailyRoutineRepository;
 import com.fitmate.backend.routine.repository.ExerciseRoutineRepository;
+import com.fitmate.backend.routine.service.RoutineDurationCalculator;
 import com.fitmate.backend.workout.repository.WorkoutRecordRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -51,6 +52,7 @@ public class DailyRoutineAiService {
     private final AiPromptBuilder aiPromptBuilder;
     private final OpenAiClient openAiClient;
     private final DailyRoutineValidator validator;
+    private final RoutineDurationCalculator routineDurationCalculator;
 
     public DailyRoutineOutputDto generateDailyRoutine(Long memberId,
                                                       DailyAiRoutineRequestDto requestDto) {
@@ -58,6 +60,9 @@ public class DailyRoutineAiService {
         String prompt = aiPromptBuilder.build(input);
         DailyRoutineOutputDto output = openAiClient.generate(prompt,
                                                              DailyRoutineOutputDto.class);
+
+        // LLM이 준 예상 시간 대신 교체 운동 처방으로 계산한 값으로 덮어쓴 뒤 검증
+        routineDurationCalculator.overwriteEstimatedMinutes(output);
         validator.validate(input, output);
         return output;
     }

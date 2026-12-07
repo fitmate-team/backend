@@ -285,8 +285,11 @@ HABIT_GRADUAL_INTENSITY
 3) availableDays의 각 요일을 정확히 한 번씩 사용한다.
 availableDays에 없는 요일을 사용하거나 같은 요일을 중복 생성하지 않는다.
 
-4) 각 운동일의 estimatedMinutes는
-sessionMinutes를 초과하지 않는다.
+4) 각 운동일의 총 예상 수행 시간은 sessionMinutes를 초과하지 않는다.
+예상 수행 시간은 Backend가 아래 공식으로 운동별 시간을 합산하고 분 단위로 올림하여 직접 계산하므로
+estimatedMinutes는 출력하지 않는다.
+- 반복 운동: sets × reps × 3초 + (sets − 1) × restSeconds
+- DURATION 운동: durationSeconds
 
 5) CARDIO를 제외한 STRENGTH / CORE / HIIT 운동은
 같은 exerciseCode를 한 주에 두 번 이상 사용할 수 없다.
@@ -961,7 +964,6 @@ JSON 앞뒤에:
       "day": "",
       "mainTarget": "",
       "focus": "",
-      "estimatedMinutes": 0,
       "dailyReason": "",
 
       "exercises": [
