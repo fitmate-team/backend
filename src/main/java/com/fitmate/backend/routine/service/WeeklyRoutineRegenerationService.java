@@ -49,6 +49,7 @@ public class WeeklyRoutineRegenerationService {
     private final ExerciseRoutineAdjustmentRepository adjustmentRepository;
     private final WorkoutExerciseRecordRepository workoutExerciseRecordRepository;
     private final HardFilterService hardFilterService;
+    private final RoutineDurationCalculator routineDurationCalculator;
 
     // AI 자동 재생성한 주간 루틴 저장
     @Transactional
@@ -94,7 +95,9 @@ public class WeeklyRoutineRegenerationService {
             LocalDate routineDate = weekStartDate.plusDays(dailyDto.getDay().getValue() - 1);
             DailyRoutine dailyRoutine = dailyDto.toDailyRoutine(weeklyRoutine,
                                                                 routineDate,
-                                                                environment);
+                                                                environment,
+                                                                routineDurationCalculator.estimatePrescriptionMinutesOrNull(
+                                                                        dailyDto.getExercises()));
             dailyRoutineRepository.save(dailyRoutine);
 
             for (int i = 0; i < dailyDto.getExercises().size(); i++) {
@@ -175,7 +178,9 @@ public class WeeklyRoutineRegenerationService {
             LocalDate routineDate = weekStartDate.plusDays(dailyDto.getDay().getValue() - 1);
             DailyRoutine dailyRoutine = dailyDto.toDailyRoutine(weeklyRoutine,
                                                                 routineDate,
-                                                                dailyEnvironment);
+                                                                dailyEnvironment,
+                                                                routineDurationCalculator.estimatePrescriptionMinutesOrNull(
+                                                                        dailyDto.getExercises()));
             dailyRoutineRepository.save(dailyRoutine);
 
             for (int i = 0; i < dailyDto.getExercises().size(); i++) {
@@ -342,10 +347,14 @@ public class WeeklyRoutineRegenerationService {
         Map<String, Long> appliedIdsByExerciseCode = new HashMap<>();
 
         for (WeeklyRoutineSaveRequestDto.DailyDto dailyDto : requestDto.getWeeklyPlan()) {
-            // 하루 운동 시간이 설정 시간을 넘으면 예외
-            if (dailyDto.getEstimatedMinutes() == null || dailyDto.getEstimatedMinutes() <= 0 ||
-                    requestDto.getSessionMinutes() == null || requestDto.getSessionMinutes() <= 0 ||
-                    dailyDto.getEstimatedMinutes() > requestDto.getSessionMinutes()) {
+            // 하루 운동 시간이 설정 시간을 넘으면 예외 (요청의 estimatedMinutes 대신 처방으로 재계산)
+            Integer estimatedMinutes = routineDurationCalculator.estimatePrescriptionMinutesOrNull(
+                    dailyDto.getExercises());
+            if (estimatedMinutes == null) {
+                throw new CustomException(ErrorCode.INVALID_WEEKLY_ROUTINE_PRESCRIPTION);
+            }
+            if (requestDto.getSessionMinutes() == null || requestDto.getSessionMinutes() <= 0 ||
+                    estimatedMinutes > requestDto.getSessionMinutes()) {
                 throw new CustomException(ErrorCode.ROUTINE_DURATION_EXCEEDED);
             }
 
@@ -435,9 +444,9 @@ public class WeeklyRoutineRegenerationService {
                             memberId)
                     .orElseThrow(() -> new CustomException(ErrorCode.WORKOUT_ENVIRONMENT_NOT_FOUND));
 
-            // 예상 운동 시간이 양수이고 운동 목록이 있는지 검사 (설정 시간 초과는 허용)
-            if (dailyDto.getEstimatedMinutes() == null || dailyDto.getEstimatedMinutes() <= 0 ||
-                    dailyDto.getExercises() == null || dailyDto.getExercises().isEmpty()) {
+            // 처방으로 예상 운동 시간을 계산할 수 있는지 검사 (설정 시간 초과는 허용)
+            if (routineDurationCalculator.estimatePrescriptionMinutesOrNull(
+                    dailyDto.getExercises()) == null) {
                 throw new CustomException(ErrorCode.INVALID_CUSTOM_ROUTINE_PRESCRIPTION);
             }
 

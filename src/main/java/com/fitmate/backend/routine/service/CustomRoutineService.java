@@ -39,6 +39,7 @@ public class CustomRoutineService {
     private final DailyRoutineRepository dailyRoutineRepository;
     private final ExerciseRoutineRepository exerciseRoutineRepository;
     private final MemberProfileRepository memberProfileRepository;
+    private final RoutineDurationCalculator routineDurationCalculator;
 
     @Transactional
     public void saveRoutine(Long memberId, CustomRoutineSaveRequestDto requestDto) {
@@ -88,9 +89,16 @@ public class CustomRoutineService {
 
             DayOfWeek day = dailyDto.getDay();
             LocalDate routineDate = weekStartDate.plusDays(day.getValue() - 1); // 은동 예정 날짜
+            // 예상 시간은 요청 값이 아닌 처방으로 계산
+            Integer estimatedMinutes = routineDurationCalculator.estimatePrescriptionMinutesOrNull(
+                    dailyDto.getExercises());
+            if (estimatedMinutes == null) {
+                throw new CustomException(ErrorCode.INVALID_CUSTOM_ROUTINE_PRESCRIPTION);
+            }
             DailyRoutine dailyRoutine = dailyDto.toDailyRoutine(weeklyRoutine,
                                                                 routineDate,
-                                                                dailyEnvironment);
+                                                                dailyEnvironment,
+                                                                estimatedMinutes);
             dailyRoutineRepository.save(dailyRoutine);
             for (int i = 0; i < dailyDto.getExercises().size(); i++) {
                 CustomRoutineSaveRequestDto.ExerciseDto exerciseDto = dailyDto.getExercises()

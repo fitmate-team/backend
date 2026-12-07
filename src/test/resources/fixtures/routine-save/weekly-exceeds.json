@@ -1,0 +1,20 @@
+{
+  "environmentId": 1,
+  "sessionMinutes": 30,
+  "weeklyPlan": [
+    {
+      "day": "SUNDAY",
+      "mainTarget": "LEGS_GLUTES",
+      "estimatedMinutes": 10,
+      "exercises": [
+        {
+          "exerciseCode": "SQUAT",
+          "weightKg": 40,
+          "reps": 20,
+          "sets": 10,
+          "restSeconds": 150
+        }
+      ]
+    }
+  ]
+}

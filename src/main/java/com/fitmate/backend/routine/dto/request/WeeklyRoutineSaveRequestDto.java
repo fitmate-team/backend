@@ -6,6 +6,7 @@ import com.fitmate.backend.member.domain.WorkoutEnvironment;
 import com.fitmate.backend.routine.domain.DailyRoutine;
 import com.fitmate.backend.routine.domain.ExerciseRoutine;
 import com.fitmate.backend.routine.domain.MainTarget;
+import com.fitmate.backend.routine.domain.RoutinePrescription;
 import com.fitmate.backend.routine.domain.WeeklyRoutine;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
@@ -66,22 +67,24 @@ public class WeeklyRoutineSaveRequestDto {
 
         @NotNull
         @Positive
-        @Schema(description = "예상 운동 소요 시간(분)", example = "52")
+        @Schema(description = "예상 운동 소요 시간(분). 서버는 이 값 대신 처방으로 다시 계산해 검사·저장", example = "52")
         private Integer estimatedMinutes;
 
         @NotEmpty
         @Schema(description = "해당 운동일에 수행할 운동 목록 (배열 순서가 운동 순서)")
         private List<@NotNull @Valid ExerciseDto> exercises;
 
+        // 예상 시간은 요청 값이 아닌 서버가 처방으로 계산한 값을 저장
         public DailyRoutine toDailyRoutine(WeeklyRoutine weeklyRoutine,
                                            LocalDate routineDate,
-                                           WorkoutEnvironment environment) {
+                                           WorkoutEnvironment environment,
+                                           Integer estimatedMinutes) {
             return DailyRoutine.builder()
                     .weeklyRoutine(weeklyRoutine)
                     .routineDate(routineDate)
                     .mainTarget(this.mainTarget)
                     .workoutEnvironment(environment)
-                    .estimatedDurationMinutes(this.estimatedMinutes)
+                    .estimatedDurationMinutes(estimatedMinutes)
                     .build();
         }
     }
@@ -90,7 +93,7 @@ public class WeeklyRoutineSaveRequestDto {
     @Getter
     @NoArgsConstructor
     @Schema(description = "개별 운동 처방 정보")
-    public static class ExerciseDto {
+    public static class ExerciseDto implements RoutinePrescription {
 
         @NotBlank
         @Schema(description = "Exercise Master에 등록된 운동 코드", example = "EX_LEGS_DB_GOBLET_SQUAT")

@@ -1,0 +1,19 @@
+{
+  "environmentId": 1,
+  "sessionMinutes": 20,
+  "mainTarget": "LEGS_GLUTES",
+  "estimatedMinutes": 5,
+  "replacements": [
+    {
+      "originalExerciseCode": "SQUAT",
+      "replacementExercise": {
+        "exerciseCode": "SQUAT",
+        "nameKo": "스쿼트",
+        "sets": 8,
+        "reps": 15,
+        "weightKg": 40,
+        "restSeconds": 150
+      }
+    }
+  ]
+}

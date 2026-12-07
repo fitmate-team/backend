@@ -4,6 +4,7 @@ import com.fitmate.backend.routine.ai.dto.common.ExerciseRoutineOutputDto;
 import com.fitmate.backend.routine.ai.dto.custom.summary.AiCustomSummaryExerciseDto;
 import com.fitmate.backend.routine.ai.dto.daily.DailyRoutineOutputDto;
 import com.fitmate.backend.routine.ai.dto.weekly.WeeklyRoutineOutputDto;
+import com.fitmate.backend.routine.domain.RoutinePrescription;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -103,6 +104,32 @@ public class RoutineDurationCalculator {
                                                        exercise.getRestSeconds()))
                 .sum();
         return toMinutes(seconds);
+    }
+
+    // 저장 요청 처방 목록의 예상 수행 시간(분). 처방이 비어 있어 계산할 수 없으면 null
+    public Integer estimatePrescriptionMinutesOrNull(List<? extends RoutinePrescription> prescriptions) {
+        if (prescriptions == null || prescriptions.isEmpty() ||
+                !prescriptions.stream().allMatch(this::isComputable)) {
+            return null;
+        }
+        long seconds = prescriptions.stream()
+                .mapToLong(prescription -> estimateSeconds(prescription.getSets(),
+                                                           prescription.getReps(),
+                                                           prescription.getDurationSeconds(),
+                                                           prescription.getRestSeconds()))
+                .sum();
+        return toMinutes(seconds);
+    }
+
+    private boolean isComputable(RoutinePrescription prescription) {
+        if (prescription == null) {
+            return false;
+        }
+        if (prescription.getDurationSeconds() != null) {
+            return true;
+        }
+        return prescription.getSets() != null && prescription.getReps() != null &&
+                prescription.getRestSeconds() != null;
     }
 
     // DURATION 운동은 durationSeconds, 반복 운동은 세트·횟수·휴식이 모두 있어야 계산 가능
