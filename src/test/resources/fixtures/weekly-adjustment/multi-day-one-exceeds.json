@@ -1,0 +1,38 @@
+{
+  "weeklyPlan": [
+    {
+      "day": "MONDAY",
+      "mainTarget": "LEGS_GLUTES",
+      "focus": "하체 근력",
+      "estimatedMinutes": 20,
+      "dailyReason": "여유 있는 날",
+      "exercises": [
+        {
+          "exerciseCode": "SQUAT",
+          "nameKo": "스쿼트",
+          "sets": 3,
+          "reps": 10,
+          "weightKg": 40,
+          "restSeconds": 60
+        }
+      ]
+    },
+    {
+      "day": "WEDNESDAY",
+      "mainTarget": "LEGS_GLUTES",
+      "focus": "하체 근력",
+      "estimatedMinutes": 28,
+      "dailyReason": "조정 시 시간 초과되는 날",
+      "exercises": [
+        {
+          "exerciseCode": "SQUAT",
+          "nameKo": "스쿼트",
+          "sets": 3,
+          "reps": 10,
+          "weightKg": 40,
+          "restSeconds": 60
+        }
+      ]
+    }
+  ]
+}
