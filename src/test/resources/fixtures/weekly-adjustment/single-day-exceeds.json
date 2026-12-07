@@ -14,6 +14,13 @@
           "reps": 10,
           "weightKg": 40,
           "restSeconds": 60
+        },
+        {
+          "exerciseCode": "TREADMILL_WALK",
+          "nameKo": "트레드밀 걷기",
+          "sets": 1,
+          "durationSeconds": 1470,
+          "restSeconds": 0
         }
       ]
     }
