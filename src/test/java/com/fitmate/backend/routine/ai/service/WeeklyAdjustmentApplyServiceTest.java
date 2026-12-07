@@ -6,11 +6,13 @@ import com.fitmate.backend.routine.ai.dto.weekly.WeeklyRoutineDayOutputDto;
 import com.fitmate.backend.routine.ai.dto.weekly.WeeklyRoutineOutputDto;
 import com.fitmate.backend.routine.domain.ExerciseRoutineAdjustment;
 import com.fitmate.backend.routine.repository.ExerciseRoutineAdjustmentRepository;
+import com.fitmate.backend.routine.service.RoutineDurationCalculator;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 import tools.jackson.databind.ObjectMapper;
@@ -36,6 +38,8 @@ class WeeklyAdjustmentApplyServiceTest {
 
     @Mock
     private ExerciseRoutineAdjustmentRepository adjustmentRepository;
+
+    @Spy private RoutineDurationCalculator routineDurationCalculator;
 
     @InjectMocks
     private WeeklyAdjustmentApplyService weeklyAdjustmentApplyService;
