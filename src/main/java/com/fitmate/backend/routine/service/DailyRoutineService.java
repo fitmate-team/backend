@@ -45,6 +45,7 @@ public class DailyRoutineService {
     private final ExerciseBaselineRepository exerciseBaselineRepository;
     private final HardFilterService hardFilterService;
     private final ExercisePrescriptionValidator prescriptionValidator;
+    private final RoutineDurationCalculator routineDurationCalculator;
 
     @Transactional
     public void saveRoutine(Long memberId, DailyRoutineSaveRequestDto requestDto) {
@@ -83,8 +84,9 @@ public class DailyRoutineService {
         // 최근 운동 기록 조회
         List<ExerciseBaseline> baselines = exerciseBaselineRepository.findAllByMemberId(memberId);
 
-        // 저장 요청 검증
-        validateSaveRequest(requestDto, originalExercises, eligibleExercises, baselines);
+        // 저장 요청 검증 (예상 시간은 요청 값 대신 처방으로 재계산)
+        int estimatedMinutes =
+                validateSaveRequest(requestDto, originalExercises, eligibleExercises, baselines);
 
         // 기존 오늘 운동 목록 삭제
         exerciseRoutineRepository.deleteAll(originalExercises);
@@ -108,19 +110,27 @@ public class DailyRoutineService {
         // 오늘 루틴의 운동 부위, 환경, 예상 시간 갱신
         dailyRoutine.updateRoutine(requestDto.getMainTarget(),
                                    environment,
-                                   requestDto.getEstimatedMinutes());
+                                   estimatedMinutes);
     }
 
-    private void validateSaveRequest(DailyRoutineSaveRequestDto requestDto,
+    // 검증을 통과하면 처방으로 계산한 예상 시간(분)을 반환
+    private int validateSaveRequest(DailyRoutineSaveRequestDto requestDto,
                                      List<ExerciseRoutine> originalExercises,
                                      List<Exercise> eligibleExercises,
                                      List<ExerciseBaseline> baselines) {
 
-        // 운동 시간 및 개수 검사
-        if (requestDto.getEstimatedMinutes() > requestDto.getSessionMinutes()) {
+        // 운동 시간 및 개수 검사 (요청의 estimatedMinutes 대신 교체 운동 처방으로 재계산)
+        List<DailyRoutineSaveRequestDto.ReplacementDto> replacements = requestDto.getReplacements();
+        Integer estimatedMinutes = routineDurationCalculator.estimatePrescriptionMinutesOrNull(
+                replacements.stream()
+                        .map(DailyRoutineSaveRequestDto.ReplacementDto::getReplacementExercise)
+                        .toList());
+        if (estimatedMinutes == null) {
+            throw new CustomException(ErrorCode.INVALID_DAILY_ROUTINE_SAVE);
+        }
+        if (estimatedMinutes > requestDto.getSessionMinutes()) {
             throw new CustomException(ErrorCode.ROUTINE_DURATION_EXCEEDED);
         }
-        List<DailyRoutineSaveRequestDto.ReplacementDto> replacements = requestDto.getReplacements();
         if (originalExercises.isEmpty() || originalExercises.size() != replacements.size()) {
             throw new CustomException(ErrorCode.INVALID_DAILY_ROUTINE_SAVE);
         }
@@ -170,6 +180,8 @@ public class DailyRoutineService {
                 throw new CustomException(ErrorCode.INVALID_DAILY_ROUTINE_SAVE);
             }
         }
+
+        return estimatedMinutes;
     }
 
 }

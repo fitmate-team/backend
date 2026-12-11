@@ -40,6 +40,7 @@ public class DailyRoutineExerciseUpdateService {
     private final AiPromptBuilder aiPromptBuilder;
     private final OpenAiClient openAiClient;
     private final CustomSummaryValidator customSummaryValidator;
+    private final RoutineDurationCalculator routineDurationCalculator;
 
     /**
      * 오늘의 운동 목록 전체를 교체하고 주요 운동 부위와 예상 시간을 갱신합니다.
@@ -122,7 +123,8 @@ public class DailyRoutineExerciseUpdateService {
         exerciseRoutineRepository.deleteAllByDailyRoutineId(dailyRoutineId);
         exerciseRoutineRepository.saveAll(replacements);
 
-        // 기존 Summary 프롬프트로 주요 운동 부위와 전체 예상 시간을 요청합니다.
+        // 기존 Summary 프롬프트로 주요 운동 부위를 요청합니다.
+        // 예상 시간은 AI 응답이 아닌 확정 처방으로 서버가 직접 계산합니다.
         CustomSummaryInputDto input =
                 CustomSummaryInputDto.of(summaryExercises);
         String prompt = aiPromptBuilder.build(input);
@@ -131,14 +133,14 @@ public class DailyRoutineExerciseUpdateService {
                 CustomSummaryOutputDto.class
         );
 
-        // AI 응답에 주요 운동 부위와 양수인 예상 시간이 있는지 검증합니다.
+        // AI 응답에 주요 운동 부위가 있는지 검증합니다.
         customSummaryValidator.validate(input, summary);
 
-        // 기존 운동 환경은 유지하고 주요 운동 부위와 예상 시간만 갱신합니다.
+        // 기존 운동 환경은 유지하고 주요 운동 부위와 처방 기반 예상 시간만 갱신합니다.
         dailyRoutine.updateRoutine(
                 summary.getMainTarget(),
                 dailyRoutine.getWorkoutEnvironment(),
-                summary.getEstimatedMinutes()
+                routineDurationCalculator.estimateCustomMinutes(summaryExercises)
         );
     }
 

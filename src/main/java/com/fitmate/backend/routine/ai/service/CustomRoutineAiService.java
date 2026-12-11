@@ -26,6 +26,7 @@ import com.fitmate.backend.routine.ai.prompt.AiPromptBuilder;
 import com.fitmate.backend.routine.ai.validator.CustomExerciseValidator;
 import com.fitmate.backend.routine.ai.validator.CustomPrescriptionValidator;
 import com.fitmate.backend.routine.ai.validator.CustomSummaryValidator;
+import com.fitmate.backend.routine.service.RoutineDurationCalculator;
 import com.fitmate.backend.workout.domain.WorkoutExerciseRecord;
 import com.fitmate.backend.workout.repository.WorkoutExerciseRecordRepository;
 import lombok.RequiredArgsConstructor;
@@ -52,6 +53,7 @@ public class CustomRoutineAiService {
     private final CustomExerciseValidator customExerciseValidator;
     private final CustomPrescriptionValidator customPrescriptionValidator;
     private final CustomSummaryValidator customSummaryValidator;
+    private final RoutineDurationCalculator routineDurationCalculator;
 
     public CustomExerciseOutputDto generateExerciseRecommendations(Long memberId,
                                                                    CustomAiExerciseRequestDto requestDto) {
@@ -257,6 +259,9 @@ public class CustomRoutineAiService {
         String prompt = aiPromptBuilder.build(input);
         CustomSummaryOutputDto output = openAiClient.generate(prompt, CustomSummaryOutputDto.class);
         customSummaryValidator.validate(input, output);
+
+        // 예상 시간은 LLM이 아닌 검증된 처방으로 서버가 계산
+        output.updateEstimatedMinutes(routineDurationCalculator.estimateCustomMinutes(input.getExercises()));
         return output;
     }
 

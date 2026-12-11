@@ -15,6 +15,11 @@ public class DailyRoutineOutputDto {
     private Integer estimatedMinutes;
     private List<ReplacementDto> replacements;
 
+    // LLM이 준 값 대신 서버가 처방으로 계산한 예상 시간 설정
+    public void updateEstimatedMinutes(Integer estimatedMinutes) {
+        this.estimatedMinutes = estimatedMinutes;
+    }
+
     @Getter
     @NoArgsConstructor
     public static class ReplacementDto {

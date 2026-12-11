@@ -4,6 +4,7 @@ import com.fitmate.backend.exercise.domain.Exercise;
 import com.fitmate.backend.routine.domain.DailyRoutine;
 import com.fitmate.backend.routine.domain.ExerciseRoutine;
 import com.fitmate.backend.routine.domain.MainTarget;
+import com.fitmate.backend.routine.domain.RoutinePrescription;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -33,7 +34,7 @@ public class DailyRoutineSaveRequestDto {
 
     @NotNull
     @Positive
-    @Schema(description = "재추천된 예상 운동 시간(분)", example = "30")
+    @Schema(description = "재추천된 예상 운동 시간(분). 서버는 이 값 대신 처방으로 다시 계산해 검사·저장", example = "30")
     private Integer estimatedMinutes;
 
     @NotEmpty
@@ -58,7 +59,7 @@ public class DailyRoutineSaveRequestDto {
     @Getter
     @NoArgsConstructor
     @Schema(description = "재추천된 개별 운동 처방 정보")
-    public static class ExerciseDto {
+    public static class ExerciseDto implements RoutinePrescription {
 
         @NotBlank
         @Schema(description = "Exercise Master에 등록된 운동 코드", example = "EX_LEGS_AIR_SQUAT")

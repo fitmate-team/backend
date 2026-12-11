@@ -40,6 +40,7 @@ public class WeeklyRoutineService {
     private final DailyRoutineRepository dailyRoutineRepository;
     private final ExerciseRoutineRepository exerciseRoutineRepository;
     private final ExerciseRoutineAdjustmentRepository adjustmentRepository;
+    private final RoutineDurationCalculator routineDurationCalculator;
 
 
     @Transactional
@@ -73,7 +74,9 @@ public class WeeklyRoutineService {
             LocalDate routineDate = weekStartDate.plusDays(day.getValue() - 1); // 은동 예정 날짜
             DailyRoutine dailyRoutine = dailyDto.toDailyRoutine(weeklyRoutine,
                                                                 routineDate,
-                                                                environment);
+                                                                environment,
+                                                                routineDurationCalculator.estimatePrescriptionMinutesOrNull(
+                                                                        dailyDto.getExercises()));
             dailyRoutineRepository.save(dailyRoutine);
             for (int i = 0; i < dailyDto.getExercises().size(); i++) {
                 WeeklyRoutineSaveRequestDto.ExerciseDto exerciseDto = dailyDto.getExercises()
@@ -193,8 +196,13 @@ public class WeeklyRoutineService {
             if (!seenDays.add(day)) {
                 throw new CustomException(ErrorCode.DUPLICATE_WEEKLY_ROUTINE_DAY);
             }
-            // 운동시간 초과 검사
-            if (requestDto.getSessionMinutes() < dailyDto.getEstimatedMinutes()) {
+            // 운동시간 초과 검사 (요청의 estimatedMinutes 대신 처방으로 재계산)
+            Integer estimatedMinutes = routineDurationCalculator.estimatePrescriptionMinutesOrNull(
+                    dailyDto.getExercises());
+            if (estimatedMinutes == null) {
+                throw new CustomException(ErrorCode.INVALID_WEEKLY_ROUTINE_PRESCRIPTION);
+            }
+            if (requestDto.getSessionMinutes() < estimatedMinutes) {
                 throw new CustomException(ErrorCode.ROUTINE_DURATION_EXCEEDED);
             }
         }

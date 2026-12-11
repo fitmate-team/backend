@@ -1,0 +1,28 @@
+{
+  "weeklyPlan": [
+    {
+      "day": "MONDAY",
+      "mainTarget": "LEGS_GLUTES",
+      "focus": "하체 근력",
+      "estimatedMinutes": 28,
+      "dailyReason": "시간 초과 시 원래 처방 유지 검증용",
+      "exercises": [
+        {
+          "exerciseCode": "SQUAT",
+          "nameKo": "스쿼트",
+          "sets": 3,
+          "reps": 10,
+          "weightKg": 40,
+          "restSeconds": 60
+        },
+        {
+          "exerciseCode": "TREADMILL_WALK",
+          "nameKo": "트레드밀 걷기",
+          "sets": 1,
+          "durationSeconds": 1050,
+          "restSeconds": 0
+        }
+      ]
+    }
+  ]
+}

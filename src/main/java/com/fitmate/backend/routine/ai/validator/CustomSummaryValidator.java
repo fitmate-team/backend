@@ -18,9 +18,8 @@ public class CustomSummaryValidator {
             throw new CustomException(ErrorCode.OPENAI_INVALID_RESPONSE);
         }
 
-        // 2. AI 응답 필수값 및 예상 운동 시간 검사
-        if (output == null || output.getMainTarget() == null ||
-                output.getEstimatedMinutes() == null || output.getEstimatedMinutes() <= 0) {
+        // 2. AI 응답 필수값 검사 (예상 운동 시간은 서버가 처방으로 계산하므로 검사하지 않음)
+        if (output == null || output.getMainTarget() == null) {
             throw new CustomException(ErrorCode.OPENAI_INVALID_RESPONSE);
         }
     }
