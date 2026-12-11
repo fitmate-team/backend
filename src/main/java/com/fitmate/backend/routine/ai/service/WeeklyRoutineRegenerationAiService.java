@@ -22,6 +22,7 @@ import com.fitmate.backend.routine.ai.validator.WeeklyRoutineValidator;
 import com.fitmate.backend.routine.domain.DailyRoutine;
 import com.fitmate.backend.routine.domain.ExerciseRoutine;
 import com.fitmate.backend.routine.repository.ExerciseRoutineRepository;
+import com.fitmate.backend.routine.service.RoutineDurationCalculator;
 import com.fitmate.backend.routine.service.WeeklyRoutineRegenerationService;
 import com.fitmate.backend.workout.domain.WorkoutExerciseRecord;
 import com.fitmate.backend.workout.repository.WorkoutExerciseRecordRepository;
@@ -55,6 +56,7 @@ public class WeeklyRoutineRegenerationAiService {
     private final WeeklyRoutineRegenerationService weeklyRoutineRegenerationService;
     private final WorkoutExerciseRecordRepository workoutExerciseRecordRepository;
     private final ExerciseRoutineRepository exerciseRoutineRepository;
+    private final RoutineDurationCalculator routineDurationCalculator;
 
 
     // 이번주 남은 날짜의 주간 루틴을 AI로 재생성 (DB 저장 X)
@@ -67,6 +69,9 @@ public class WeeklyRoutineRegenerationAiService {
         // 주간 루틴 생성 프롬프트로 AI 호출
         String prompt = aiPromptBuilder.build(input);
         WeeklyRoutineOutputDto output = openAiClient.generate(prompt, WeeklyRoutineOutputDto.class);
+
+        // LLM이 준 예상 시간 대신 처방으로 계산한 값으로 덮어쓰기
+        routineDurationCalculator.overwriteEstimatedMinutes(output);
 
         // AI 결과 검사 (요일, 운동 코드, 처방, 운동 시간 등)
         validator.validate(input, output);

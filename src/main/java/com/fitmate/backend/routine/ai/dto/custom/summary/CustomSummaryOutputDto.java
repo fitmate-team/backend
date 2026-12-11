@@ -10,4 +10,9 @@ public class CustomSummaryOutputDto {
 
     private MainTarget mainTarget;
     private Integer estimatedMinutes;
+
+    // 예상 시간은 LLM이 아닌 서버가 처방으로 계산해서 설정
+    public void updateEstimatedMinutes(Integer estimatedMinutes) {
+        this.estimatedMinutes = estimatedMinutes;
+    }
 }

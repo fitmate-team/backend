@@ -5,6 +5,7 @@ import com.fitmate.backend.routine.ai.dto.weekly.WeeklyRoutineDayOutputDto;
 import com.fitmate.backend.routine.ai.dto.weekly.WeeklyRoutineOutputDto;
 import com.fitmate.backend.routine.domain.ExerciseRoutineAdjustment;
 import com.fitmate.backend.routine.repository.ExerciseRoutineAdjustmentRepository;
+import com.fitmate.backend.routine.service.RoutineDurationCalculator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -16,9 +17,7 @@ import java.util.stream.Collectors;
 public class WeeklyAdjustmentApplyService {
 
     private final ExerciseRoutineAdjustmentRepository adjustmentRepository;
-
-    // 반복 운동 1회당 예상 소요 시간
-    private static final int SECONDS_PER_REP = 3;
+    private final RoutineDurationCalculator routineDurationCalculator;
 
     public void applyPendingAdjustments(Long memberId,
                                         WeeklyRoutineOutputDto output,
@@ -30,7 +29,7 @@ public class WeeklyAdjustmentApplyService {
                 .stream()
                 .collect(Collectors.toMap(a -> a.getExercise().getExerciseCode(), a -> a));
 
-        // 2. 각 운동일의 AI 원본 예상 시간
+        // 2. 각 운동일의 처방 기반 예상 시간 (AI가 준 estimatedMinutes는 신뢰하지 않음)
         Map<WeeklyRoutineDayOutputDto, Long> daySeconds = new HashMap<>();
 
         // 3. 동일 운동 코드의 모든 등장 위치를 묶기
@@ -38,7 +37,7 @@ public class WeeklyAdjustmentApplyService {
 
         for (WeeklyRoutineDayOutputDto day : output.getWeeklyPlan()) {
 
-            daySeconds.put(day, day.getEstimatedMinutes() * 60L);
+            daySeconds.put(day, routineDurationCalculator.totalSeconds(day.getExercises()));
 
             for (ExerciseRoutineOutputDto exercise : day.getExercises()) {
                 positions.computeIfAbsent(exercise.getExerciseCode(), key -> new ArrayList<>())
@@ -66,15 +65,12 @@ public class WeeklyAdjustmentApplyService {
 
                 ExerciseRoutineOutputDto original = target.exercise();
 
-                long before = estimateSeconds(original.getSets(),
-                                              original.getReps(),
-                                              original.getDurationSeconds(),
-                                              original.getRestSeconds());
+                long before = routineDurationCalculator.estimateSeconds(original);
 
-                long after = estimateSeconds(adjustment.getSetCount(),
-                                             adjustment.getReps(),
-                                             adjustment.getDurationSeconds(),
-                                             original.getRestSeconds());
+                long after = routineDurationCalculator.estimateSeconds(adjustment.getSetCount(),
+                                                                       adjustment.getReps(),
+                                                                       adjustment.getDurationSeconds(),
+                                                                       original.getRestSeconds());
 
                 changes.merge(target.day(), after - before, Long::sum);
             }
@@ -109,29 +105,8 @@ public class WeeklyAdjustmentApplyService {
 
         // 9. 모든 조정이 끝난 뒤 예상 시간 갱신
         for (WeeklyRoutineDayOutputDto day : output.getWeeklyPlan()) {
-
-            long seconds = Math.max(60L, daySeconds.get(day));
-            int minutes = (int) ((seconds + 59) / 60);
-
-            day.updateEstimatedMinutes(minutes);
+            day.updateEstimatedMinutes(routineDurationCalculator.toMinutes(daySeconds.get(day)));
         }
-    }
-
-    // 반복 운동과 시간 기반 운동의 예상 수행 시간 계산
-    private long estimateSeconds(Integer sets,
-                                 Integer reps,
-                                 Integer durationSeconds,
-                                 Integer restSeconds) {
-        // DURATION은 운동 전체 수행 시간
-        if (durationSeconds != null) {
-            return durationSeconds;
-        }
-
-        long exerciseSeconds = (long) sets * reps * SECONDS_PER_REP;
-
-        long restTime = (long) (sets - 1) * restSeconds;
-
-        return exerciseSeconds + restTime;
     }
 
     // 어떤 날짜의 어떤 운동인지 보관

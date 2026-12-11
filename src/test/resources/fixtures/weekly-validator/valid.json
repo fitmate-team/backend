@@ -1,0 +1,66 @@
+{
+  "recommendationReason": {
+    "primaryGoalReason": {
+      "title": "근력 향상",
+      "reason": "하체와 가슴의 큰 근육을 나눠 자극합니다."
+    },
+    "secondaryGoalReason": {
+      "title": "체력 유지",
+      "reason": "운동일마다 가벼운 유산소를 배치했습니다."
+    },
+    "scheduleReason": {
+      "title": "회복 간격",
+      "reason": "월요일과 수요일 사이에 하루 휴식을 둡니다."
+    }
+  },
+  "weeklyPlan": [
+    {
+      "day": "MONDAY",
+      "mainTarget": "LEGS_GLUTES",
+      "focus": "하체 근력",
+      "estimatedMinutes": 14,
+      "dailyReason": "하체 중심 운동일",
+      "exercises": [
+        {
+          "exerciseCode": "SQUAT",
+          "nameKo": "스쿼트",
+          "sets": 3,
+          "reps": 10,
+          "weightKg": 40,
+          "restSeconds": 60
+        },
+        {
+          "exerciseCode": "TREADMILL_WALK",
+          "nameKo": "트레드밀 걷기",
+          "sets": 1,
+          "durationSeconds": 600,
+          "restSeconds": 0
+        }
+      ]
+    },
+    {
+      "day": "WEDNESDAY",
+      "mainTarget": "CHEST",
+      "focus": "가슴 근력",
+      "estimatedMinutes": 15,
+      "dailyReason": "가슴 중심 운동일",
+      "exercises": [
+        {
+          "exerciseCode": "BENCH_PRESS",
+          "nameKo": "벤치프레스",
+          "sets": 3,
+          "reps": 8,
+          "weightKg": 30,
+          "restSeconds": 90
+        },
+        {
+          "exerciseCode": "TREADMILL_WALK",
+          "nameKo": "트레드밀 걷기",
+          "sets": 1,
+          "durationSeconds": 600,
+          "restSeconds": 0
+        }
+      ]
+    }
+  ]
+}

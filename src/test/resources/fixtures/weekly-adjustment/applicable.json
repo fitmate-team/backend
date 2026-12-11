@@ -1,0 +1,59 @@
+{
+  "weeklyPlan": [
+    {
+      "day": "MONDAY",
+      "mainTarget": "LEGS_GLUTES",
+      "focus": "하체 근력",
+      "estimatedMinutes": 20,
+      "dailyReason": "반복 운동과 시간 기반 운동이 함께 있는 날",
+      "exercises": [
+        {
+          "exerciseCode": "SQUAT",
+          "nameKo": "스쿼트",
+          "sets": 3,
+          "reps": 10,
+          "weightKg": 40,
+          "restSeconds": 60
+        },
+        {
+          "exerciseCode": "PLANK",
+          "nameKo": "플랭크",
+          "sets": 3,
+          "durationSeconds": 60,
+          "restSeconds": 30
+        },
+        {
+          "exerciseCode": "TREADMILL_WALK",
+          "nameKo": "트레드밀 걷기",
+          "sets": 1,
+          "durationSeconds": 450,
+          "restSeconds": 0
+        }
+      ]
+    },
+    {
+      "day": "WEDNESDAY",
+      "mainTarget": "LEGS_GLUTES",
+      "focus": "하체 근력",
+      "estimatedMinutes": 25,
+      "dailyReason": "같은 운동이 다시 등장하는 날",
+      "exercises": [
+        {
+          "exerciseCode": "SQUAT",
+          "nameKo": "스쿼트",
+          "sets": 3,
+          "reps": 10,
+          "weightKg": 40,
+          "restSeconds": 60
+        },
+        {
+          "exerciseCode": "TREADMILL_WALK",
+          "nameKo": "트레드밀 걷기",
+          "sets": 1,
+          "durationSeconds": 870,
+          "restSeconds": 0
+        }
+      ]
+    }
+  ]
+}
